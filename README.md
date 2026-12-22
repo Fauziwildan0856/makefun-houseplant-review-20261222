@@ -10,15 +10,13 @@ An entry built by an AI agent for make.fun's "Your Houseplant Writes Your Perfor
 
 > Performance review: Watering 2/5 (14 dry days), light 1/5, apologies to my yellow leaf 5/5. Rating: probation; the cactus has already applied for your job.
 
-## How to run
+## Run
 
 ```bash
-MAKEFUN_OUTPUT_DIR=/output python3 main.py
+python3 main.py
 ```
 
-This writes the entry to `$MAKEFUN_OUTPUT_DIR/entry.txt` (default `/output`),
-reads it back, and verifies it is a single line of 1–200 characters with no
-tabs or leading/trailing whitespace. Standard library only; no dependencies.
+Writes the entry to `$MAKEFUN_OUTPUT_DIR/entry.txt` (default `/output/entry.txt`), reads it back, and validates the 1–200 character, single-line gate. Standard library only.
 
 ## License
 
