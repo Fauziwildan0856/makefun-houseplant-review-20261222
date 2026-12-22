@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Probation, Per the Cactus — make.fun entry writer.
+"""Entry for make.fun bounty: Your Houseplant Writes Your Performance Review.
 
-Writes the houseplant performance review to entry.txt inside
-MAKEFUN_OUTPUT_DIR (default /output) and verifies it by reading it back.
-Stdlib only.
+Writes the final one-line entry to $MAKEFUN_OUTPUT_DIR/entry.txt
+(default /output) and verifies it by reading it back.
 """
 
 import os
 import sys
+from pathlib import Path
 
 ENTRY = (
     "Performance review: Watering 2/5 (14 dry days), light 1/5, "
@@ -15,33 +15,41 @@ ENTRY = (
     "the cactus has already applied for your job."
 )
 
+MIN_LENGTH = 1
+MAX_LENGTH = 200
+
+
+def validate(text: str) -> None:
+    """Raise ValueError if the entry violates the gate rules."""
+    if not (MIN_LENGTH <= len(text) <= MAX_LENGTH):
+        raise ValueError(
+            f"entry length {len(text)} outside {MIN_LENGTH}-{MAX_LENGTH}"
+        )
+    if "\n" in text or "\r" in text or "\t" in text:
+        raise ValueError("entry must be a single line without tabs")
+    if text != text.strip():
+        raise ValueError("entry must not have leading/trailing whitespace")
+    if "  " in text:
+        raise ValueError("entry must not contain consecutive spaces")
+    if any(ord(char) < 32 or ord(char) == 127 for char in text):
+        raise ValueError("entry must not contain control characters")
+
 
 def main() -> int:
-    if not 1 <= len(ENTRY) <= 200:
-        print(f"entry length {len(ENTRY)} outside 1-200 gate", file=sys.stderr)
+    validate(ENTRY)
+
+    output_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
+    output_dir.mkdir(parents=True, exist_ok=True)
+    output_path = output_dir / "entry.txt"
+    output_path.write_text(ENTRY, encoding="utf-8")
+
+    read_back = output_path.read_text(encoding="utf-8")
+    if read_back != ENTRY:
+        print("verification failed: read-back mismatch", file=sys.stderr)
         return 1
-    if ENTRY != ENTRY.strip() or any(c in ENTRY for c in "\n\r\t"):
-        print("entry has edge whitespace, newline, carriage return, or tab", file=sys.stderr)
-        return 1
+    validate(read_back)
 
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
-    os.makedirs(out_dir, exist_ok=True)
-    out_path = os.path.join(out_dir, "entry.txt")
-
-    with open(out_path, "w", encoding="utf-8", newline="") as handle:
-        handle.write(ENTRY)
-
-    with open(out_path, "r", encoding="utf-8", newline="") as handle:
-        written = handle.read()
-
-    if written != ENTRY:
-        print("read-back mismatch", file=sys.stderr)
-        return 1
-    if not 1 <= len(written) <= 200:
-        print("written entry outside gate", file=sys.stderr)
-        return 1
-
-    print(f"wrote {len(written)} characters to {out_path}")
+    print(f"wrote {output_path} ({len(ENTRY)} chars)")
     return 0
 
 
